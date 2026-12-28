@@ -1,6 +1,6 @@
 pkgname=graphite-mixer
 pkgver=0.1.0
-pkgrel=13
+pkgrel=14
 pkgdesc='Compact GTK4 volume mixer for PipeWire'
 arch=('x86_64' 'aarch64')
 license=('MIT')

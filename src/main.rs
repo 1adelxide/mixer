@@ -1,6 +1,8 @@
-mod fonts;
+use crate::language::tr;
 mod audio;
 mod config;
+mod fonts;
+mod language;
 mod shortcuts;
 mod textbar;
 mod ui;
@@ -60,9 +62,9 @@ impl ksni::Tray for Tray {
     }
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         [
-            ("Микшер", "toggle"),
-            ("Вкл / выкл звук", "mute"),
-            ("Выход", "quit"),
+            (tr("Микшер", "Mixer"), "toggle"),
+            (tr("Вкл / выкл звук", "Toggle mute"), "mute"),
+            (tr("Выход", "Quit"), "quit"),
         ]
         .into_iter()
         .map(|(label, cmd)| {
@@ -84,6 +86,10 @@ fn main() -> glib::ExitCode {
         .build();
     app.connect_startup(|app| {
         adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
+        config::Config::load()
+            .unwrap_or_default()
+            .language
+            .activate();
         let tray = Tray.spawn().map_err(|e| eprintln!("Tray: {e}")).ok();
         ui::init(app, tray);
         audio::start();

@@ -1,15 +1,18 @@
+use crate::language::tr;
 use gtk::{gdk, prelude::*};
 use std::{collections::BTreeMap, fs, path::PathBuf, process::Command};
 
 pub type Bindings = BTreeMap<String, String>;
-const ACTIONS: [(&str, &str); 6] = [
-    ("show", "Открыть микшер"),
-    ("toggle", "Показать / скрыть"),
-    ("up", "Громче"),
-    ("down", "Тише"),
-    ("mute", "Звук вкл / выкл"),
-    ("mic_mute", "Микрофон вкл / выкл"),
-];
+fn actions() -> [(&'static str, &'static str); 6] {
+    [
+        ("show", tr("Открыть микшер", "Open mixer")),
+        ("toggle", tr("Показать / скрыть", "Show / hide")),
+        ("up", tr("Громче", "Volume up")),
+        ("down", tr("Тише", "Volume down")),
+        ("mute", tr("Звук вкл / выкл", "Toggle mute")),
+        ("mic_mute", tr("Микрофон вкл / выкл", "Toggle microphone")),
+    ]
+}
 const MODS: [(&str, u32); 4] = [("CTRL", 4), ("ALT", 8), ("SHIFT", 1), ("SUPER", 64)];
 fn path() -> PathBuf {
     gtk::glib::user_config_dir().join("graphite-mixer/shortcuts.toml")
@@ -47,22 +50,31 @@ fn normalize(raw: &str) -> Result<(String, u32, String), String> {
         {
             k
         }
-        _ => return Err("Нужна буква A–Z, цифра, F1–F24 или стрелка".into()),
+        _ => {
+            return Err(tr(
+                "Нужна буква A–Z, цифра, F1–F24 или стрелка",
+                "Use A–Z, a digit, F1–F24 or an arrow key",
+            )
+            .into())
+        }
     };
     let mut mask = 0;
     for part in parts {
         let bit = MODS
             .iter()
             .find(|(name, _)| *name == part)
-            .ok_or("Модификаторы: Ctrl, Alt, Shift, Super")?
+            .ok_or(tr(
+                "Модификаторы: Ctrl, Alt, Shift, Super",
+                "Modifiers: Ctrl, Alt, Shift, Super",
+            ))?
             .1;
         if mask & bit != 0 {
-            return Err("Модификатор указан дважды".into());
+            return Err(tr("Модификатор указан дважды", "Duplicate modifier").into());
         }
         mask |= bit;
     }
     if mask & !1 == 0 {
-        return Err("Добавь Ctrl, Alt или Super".into());
+        return Err(tr("Добавь Ctrl, Alt или Super", "Add Ctrl, Alt or Super").into());
     }
     let mut names = MODS
         .iter()
@@ -83,7 +95,7 @@ impl Editor {
         page.set_margin_end(16);
         let original = load().unwrap_or_default();
         let mut fields = Vec::new();
-        for (action, title) in ACTIONS {
+        for (action, title) in actions() {
             let row = gtk::Box::new(gtk::Orientation::Horizontal, 5);
             row.add_css_class("option");
             row.append(
@@ -96,7 +108,7 @@ impl Editor {
             let entry = gtk::Entry::builder()
                 .width_chars(17)
                 .max_width_chars(19)
-                .placeholder_text("не задано")
+                .placeholder_text(tr("не задано", "Not set"))
                 .build();
             if let Some(v) = original.get(action) {
                 entry.set_text(v)
@@ -138,7 +150,7 @@ impl Editor {
             });
             entry.add_controller(keys);
             let clear = gtk::Button::with_label("×");
-            clear.set_tooltip_text(Some("Убрать сочетание"));
+            clear.set_tooltip_text(Some(tr("Убрать сочетание", "Clear shortcut")));
             let weak = entry.downgrade();
             clear.connect_clicked(move |_| {
                 if let Some(e) = weak.upgrade() {
@@ -150,7 +162,7 @@ impl Editor {
             page.append(&row);
             fields.push((action, entry));
         }
-        let note=gtk::Label::builder().label("Hyprland · нажми сочетание в поле или введи его текстом, например Ctrl+Alt+M. Кнопка × снимает привязку.").wrap(true).max_width_chars(40).xalign(0.).build();
+        let note=gtk::Label::builder().label(tr("Hyprland · нажми сочетание в поле или введи его текстом, например Ctrl+Alt+M. Кнопка × снимает привязку.", "Hyprland · Press a shortcut in the field or type it, e.g. Ctrl+Alt+M. Click × to clear it.")).wrap(true).max_width_chars(40).xalign(0.).build();
         note.add_css_class("dim-label");
         page.append(&note);
         Self {
@@ -168,7 +180,10 @@ impl Editor {
             }
             let (v, _, _) = normalize(&v)?;
             if values.values().any(|s| s == &v) {
-                return Err(format!("{v} назначено дважды"));
+                return Err(format!(
+                    "{v} {}",
+                    tr("назначено дважды", "is assigned twice")
+                ));
             }
             values.insert(action.to_string(), v);
         }
@@ -180,9 +195,9 @@ fn hypr(args: &[&str]) -> Result<String, String> {
     let result = Command::new("hyprctl")
         .args(args)
         .output()
-        .map_err(|_| "Недоступен hyprctl")?;
+        .map_err(|_| tr("Недоступен hyprctl", "hyprctl is unavailable"))?;
     if !result.status.success() {
-        return Err("Нет подключения к Hyprland".into());
+        return Err(tr("Нет подключения к Hyprland", "Cannot connect to Hyprland").into());
     }
     String::from_utf8(result.stdout).map_err(|e| e.to_string())
 }
@@ -203,7 +218,10 @@ fn check(next: &Bindings, active: &[Binding]) -> Result<(), String> {
                 && b.modmask == mask
                 && b.key.eq_ignore_ascii_case(&key)
         }) {
-            return Err(format!("{combo} уже занято в Hyprland"));
+            return Err(format!(
+                "{combo} {}",
+                tr("уже занято в Hyprland", "is already taken in Hyprland")
+            ));
         }
     }
     Ok(())
@@ -216,7 +234,11 @@ fn write(text: &str) -> Result<(), String> {
 // Runs on the GLib worker pool, never on a GTK callback thread.
 pub fn install(old: Bindings, next: Bindings) -> Result<(), String> {
     if load()? != old {
-        return Err("Сочетания изменены извне. Открой настройки заново".into());
+        return Err(tr(
+            "Сочетания изменены извне. Открой настройки заново",
+            "Shortcuts changed outside the app. Reopen settings.",
+        )
+        .into());
     }
     check(&next, &current()?)?;
     let before = fs::read_to_string(path()).ok();
@@ -245,7 +267,11 @@ pub fn install(old: Bindings, next: Bindings) -> Result<(), String> {
                 return Ok(());
             }
         }
-        Err("Hyprland не применил сочетания. Проверь mixer-keys.lua".into())
+        Err(tr(
+            "Hyprland не применил сочетания. Проверь mixer-keys.lua",
+            "Hyprland did not apply the shortcuts. Check mixer-keys.lua",
+        )
+        .into())
     })();
     if result.is_err() {
         if let Some(t) = before {

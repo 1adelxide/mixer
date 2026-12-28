@@ -13,7 +13,7 @@ do
             local main
             for _, w in ipairs(hl.get_windows()) do
                 if w.class == "io.github.graphite.Mixer" and w.mapped and not w.hidden then
-                    if w.title == "Настройки" then return w end
+                    if w.title == "Настройки" or w.title == "Settings" then return w end
                     if w.title == "mixer" then main = w end
                 end
             end

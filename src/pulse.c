@@ -79,7 +79,7 @@ static void state(pa_context *c, void *u) {
       pending = 0;
     }
     defaults(NULL, NULL);
-    failure("Нет связи с PipeWire");
+    failure("pipewire-disconnected");
     if (!retry)
       retry = g_timeout_add_seconds(3, connect_audio, NULL);
     break;

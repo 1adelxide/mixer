@@ -1,3 +1,4 @@
+use crate::language::tr;
 // A Pango text surface with one shared geometry for painting and hit testing.
 use crate::audio::{self, Key};
 use gtk::{gdk, glib, prelude::*, subclass::prelude::*};
@@ -100,11 +101,14 @@ impl TextBar {
         w.imp().key.set(key);
         w.add_css_class("textbar");
         w.set_cursor_from_name(Some("ew-resize"));
-        w.set_tooltip_text(Some("Громкость · ← → или колесо · за скобкой до 150%"));
+        w.set_tooltip_text(Some(tr(
+            "Громкость · ← → или колесо · за скобкой до 150%",
+            "Volume · ← → or scroll · drag past the bracket for up to 150%",
+        )));
         w.update_property(&[
             gtk::accessible::Property::ValueMin(0.),
             gtk::accessible::Property::ValueMax(150.),
-            gtk::accessible::Property::Label("Громкость"),
+            gtk::accessible::Property::Label(tr("Громкость", "Volume")),
         ]);
         let drag = gtk::GestureDrag::new();
         drag.connect_drag_begin(|g, x, _| {

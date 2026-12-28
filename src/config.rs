@@ -1,8 +1,10 @@
+use crate::language::tr;
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf};
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]
 pub struct Config {
+    pub language: crate::language::Language,
     pub accent: String,
     pub background: String,
     pub opacity: f64,
@@ -17,6 +19,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            language: Default::default(),
             accent: "#a6a6a6".into(),
             background: "#0d0d0e".into(),
             opacity: 1.0,
@@ -47,14 +50,22 @@ impl Config {
         for s in [&self.accent, &self.background] {
             if s.len() != 7 || !s.starts_with('#') || !s[1..].bytes().all(|b| b.is_ascii_hexdigit())
             {
-                return Err("Укажи цвет в формате #RRGGBB".into());
+                return Err(tr(
+                    "Укажи цвет в формате #RRGGBB",
+                    "Enter a color in #RRGGBB format",
+                )
+                .into());
             }
         }
         if !(260..=640).contains(&self.size)
             || !(0..=40).contains(&self.radius)
             || !(0.2..=1.).contains(&self.opacity)
         {
-            return Err("Проверь размер, радиус и прозрачность".into());
+            return Err(tr(
+                "Проверь размер, радиус и прозрачность",
+                "Check size, corner radius and opacity",
+            )
+            .into());
         }
         Ok(())
     }
@@ -100,4 +111,17 @@ fn invalid_settings() {
     for t in ["opacity=nan", "size=0", "radius=-1", "accent='invalid'"] {
         assert!(toml::from_str::<Config>(t).unwrap().validate().is_err());
     }
+}
+
+#[test]
+fn language_compatibility() {
+    use crate::language::Language;
+    let mut c: Config = toml::from_str("size = 400").unwrap();
+    assert_eq!(c.language, Language::Ru);
+    c.language = Language::En;
+    let saved = toml::to_string(&c).unwrap();
+    assert_eq!(
+        toml::from_str::<Config>(&saved).unwrap().language,
+        Language::En
+    );
 }

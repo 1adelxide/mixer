@@ -1,3 +1,4 @@
+use crate::language::tr;
 use crate::textbar::TextBar;
 use crate::{
     audio::{self, Key, Meter, Node, Snapshot},
@@ -24,6 +25,7 @@ struct Ui {
     cfg: Config,
     data: Snapshot,
     rows: Vec<Row>,
+    header_buttons: [gtk::Button; 3],
     heading: gtk::Label,
     tray: Option<TrayHandle>,
     queued: Vec<String>,
@@ -108,7 +110,7 @@ pub fn init(app: &adw::Application, tray: Option<TrayHandle>) {
     ));
     header.set_show_start_title_buttons(false);
     header.set_show_end_title_buttons(false);
-    let close = button("window-close-symbolic", "Закрыть");
+    let close = button("window-close-symbolic", tr("Закрыть", "Close"));
     // Center both strokes geometrically, independent of the font baseline.
     let cross = gtk::DrawingArea::builder()
         .content_width(12)
@@ -134,7 +136,7 @@ pub fn init(app: &adw::Application, tray: Option<TrayHandle>) {
         let _ = cr.stroke();
     });
     close.set_child(Some(&cross));
-    close.update_property(&[gtk::accessible::Property::Label("Закрыть")]);
+    close.update_property(&[gtk::accessible::Property::Label(tr("Закрыть", "Close"))]);
     let weak = win.downgrade();
     close.connect_clicked(move |_| {
         if let Some(w) = weak.upgrade() {
@@ -142,11 +144,14 @@ pub fn init(app: &adw::Application, tray: Option<TrayHandle>) {
         }
     });
     header.pack_end(&close);
-    let settings = button("emblem-system-symbolic", "Настройки");
+    let settings = button("emblem-system-symbolic", tr("Настройки", "Settings"));
     settings.set_label("[+]");
     settings.connect_clicked(|_| with(|u| preferences(u)));
     header.pack_start(&settings);
-    let layout = button("object-flip-horizontal-symbolic", "Сменить расположение");
+    let layout = button(
+        "object-flip-horizontal-symbolic",
+        tr("Сменить расположение", "Switch layout"),
+    );
     layout.set_label("< >");
     layout.connect_clicked(|_| {
         with(|u| {
@@ -237,7 +242,10 @@ pub fn init(app: &adw::Application, tray: Option<TrayHandle>) {
     });
     let cfg = Config::load().unwrap_or_else(|e| {
         eprintln!("{e}");
-        toast.add_toast(adw::Toast::new("Ошибка config.toml"));
+        toast.add_toast(adw::Toast::new(tr(
+            "Ошибка config.toml",
+            "Error reading config.toml",
+        )));
         Config::default()
     });
     let u = Ui {
@@ -251,8 +259,9 @@ pub fn init(app: &adw::Application, tray: Option<TrayHandle>) {
         cfg,
         data: Snapshot::default(),
         rows: vec![],
+        header_buttons: [close, settings, layout],
         heading: gtk::Label::builder()
-            .label("Потоки")
+            .label(tr("Потоки", "Streams"))
             .xalign(0.)
             .css_classes(["caption", "section"])
             .build(),
@@ -276,6 +285,18 @@ impl Ui {
         if let Err(e) = c.save() {
             self.toast.add_toast(adw::Toast::new(&e.to_string()));
             return;
+        }
+        if self.cfg.language != c.language {
+            c.language.activate();
+            self.heading.set_label(tr("Потоки", "Streams"));
+            let [close, settings, layout] = &self.header_buttons;
+            close.set_tooltip_text(Some(tr("Закрыть", "Close")));
+            close.update_property(&[gtk::accessible::Property::Label(tr("Закрыть", "Close"))]);
+            settings.set_tooltip_text(Some(tr("Настройки", "Settings")));
+            layout.set_tooltip_text(Some(tr("Сменить расположение", "Switch layout")));
+            if let Some(tray) = &self.tray {
+                tray.update(|_| ());
+            }
         }
         self.cfg = c;
         self.style();
@@ -343,8 +364,10 @@ impl Ui {
         if self.rows.iter().map(|r| r.key).ne(keys.iter().copied()) || keys.is_empty() {
             if keys.is_empty() {
                 self.clear();
-                self.list
-                    .append(&gtk::Label::new(Some("Нет аудиоустройств")));
+                self.list.append(&gtk::Label::new(Some(tr(
+                    "Нет аудиоустройств",
+                    "No audio devices",
+                ))));
                 return;
             }
             if self.rows.is_empty() {
@@ -454,7 +477,7 @@ impl Row {
         let devices = gtk::Box::new(H, 6);
         output.append(
             &gtk::Label::builder()
-                .label("Устройства")
+                .label(tr("Устройства", "Devices"))
                 .xalign(0.)
                 .css_classes(["caption", "section"])
                 .build(),
@@ -491,7 +514,10 @@ impl Row {
         line.append(&activity);
         let muted = Rc::new(Cell::new(false));
         let m = muted.clone();
-        let mute = button("audio-volume-high-symbolic", "Вкл / выкл звук");
+        let mute = button(
+            "audio-volume-high-symbolic",
+            tr("Вкл / выкл звук", "Toggle mute"),
+        );
         mute.connect_clicked(move |_| audio::command(key, 1, (!m.get()) as u32, ""));
         mute.add_css_class("mute");
         line.append(&mute);
@@ -508,7 +534,7 @@ impl Row {
         line.append(&percent);
         if master {
             let title = gtk::Label::builder()
-                .label("Громкость")
+                .label(tr("Громкость", "Volume"))
                 .hexpand(true)
                 .xalign(0.)
                 .css_classes(["caption", "volume-title"])
@@ -684,7 +710,7 @@ fn app_icon(img: &gtk::Image, n: &Node) {
 }
 fn preferences(u: &Ui) {
     let w = adw::Window::builder()
-        .title("Настройки")
+        .title(tr("Настройки", "Settings"))
         .css_classes(["controls"])
         .transient_for(&u.win)
         .modal(true)
@@ -706,7 +732,7 @@ fn preferences(u: &Ui) {
     let bar = adw::HeaderBar::new();
     bar.set_title_widget(Some(
         &gtk::Label::builder()
-            .label("Настройки")
+            .label(tr("Настройки", "Settings"))
             .css_classes(["settings-title"])
             .build(),
     ));
@@ -738,17 +764,30 @@ fn preferences(u: &Ui) {
         row(s, e.upcast_ref());
         e
     };
-    let accent = color("Акцент", &c.accent);
-    let bg = color("Фон", &c.background);
+    let language = gtk::DropDown::from_strings(&["Русский", "English"]);
+    language.set_selected(u32::from(c.language == crate::language::Language::En));
+    row("Язык / Language", language.upcast_ref());
+    let accent = color(tr("Акцент", "Accent"), &c.accent);
+    let bg = color(tr("Фон", "Background"), &c.background);
     let spin = |s: &str, min, max, v| {
         let e = gtk::SpinButton::with_range(min, max, 1.);
         e.set_value(v);
         row(s, e.upcast_ref());
         e
     };
-    let opacity = spin("Непрозрачность, %", 20., 100., c.opacity * 100.);
-    let size = spin("Ширина канала", 260., 640., c.size as f64);
-    let radius = spin("Скругление", 0., 40., c.radius as f64);
+    let opacity = spin(
+        tr("Непрозрачность, %", "Opacity, %"),
+        20.,
+        100.,
+        c.opacity * 100.,
+    );
+    let size = spin(
+        tr("Ширина канала", "Channel width"),
+        260.,
+        640.,
+        c.size as f64,
+    );
+    let radius = spin(tr("Скругление", "Corner radius"), 0., 40., c.radius as f64);
     let toggle = |s: &str, v| {
         let e = gtk::ToggleButton::builder()
             .active(v)
@@ -758,9 +797,9 @@ fn preferences(u: &Ui) {
         row(s, e.upcast_ref());
         e
     };
-    let icons = toggle("Иконки", c.icons);
-    let percentages = toggle("Проценты", c.percentages);
-    let auto = toggle("Автозапуск", c.autostart);
+    let icons = toggle(tr("Иконки", "Icons"), c.icons);
+    let percentages = toggle(tr("Проценты", "Percentages"), c.percentages);
+    let auto = toggle(tr("Автозапуск", "Start at login"), c.autostart);
     let editor = gtk::Box::new(V, 6);
     editor.set_margin_start(16);
     editor.set_margin_end(16);
@@ -782,8 +821,8 @@ fn preferences(u: &Ui) {
     let tabs = gtk::Box::new(H, 8);
     tabs.set_margin_start(16);
     for (name, title) in [
-        ("main", "Интерфейс"),
-        ("keys", "Клавиши"),
+        ("main", tr("Интерфейс", "Interface")),
+        ("keys", tr("Клавиши", "Shortcuts")),
         ("css", "GTK CSS"),
     ] {
         let tab = gtk::Button::with_label(title);
@@ -833,7 +872,7 @@ fn preferences(u: &Ui) {
     root.append(&tabs);
     root.append(&pages);
     root.append(&msg);
-    let save = gtk::Button::with_label("Сохранить");
+    let save = gtk::Button::with_label(tr("Сохранить", "Save"));
     save.add_css_class("suggested-action");
     root.append(&save);
     let weak = w.downgrade();
@@ -842,6 +881,11 @@ fn preferences(u: &Ui) {
         with(|u| horizontal = u.cfg.horizontal);
         let b = css.buffer();
         let cfg = Config {
+            language: if language.selected() == 1 {
+                crate::language::Language::En
+            } else {
+                crate::language::Language::Ru
+            },
             horizontal,
             accent: accent.text().into(),
             background: bg.text().into(),
@@ -874,7 +918,9 @@ fn preferences(u: &Ui) {
             let result = if let Some((old, next)) = changes {
                 gio::spawn_blocking(move || crate::shortcuts::install(old, next))
                     .await
-                    .unwrap_or_else(|_| Err("Ошибка сохранения сочетаний".into()))
+                    .unwrap_or_else(|_| {
+                        Err(tr("Ошибка сохранения сочетаний", "Failed to save shortcuts").into())
+                    })
             } else {
                 Ok(())
             };
@@ -1023,6 +1069,21 @@ fn smoke() {
         c.horizontal = true;
         u.apply(c);
         assert!(Config::load().unwrap().horizontal);
+        let mut cfg = u.cfg.clone();
+        cfg.language = crate::language::Language::En;
+        u.apply(cfg);
+        assert_eq!(u.heading.text(), "Streams");
+        assert!(
+            matches!(&ksni::Tray::menu(&crate::Tray)[2], ksni::MenuItem::Standard(item) if item.label == "Quit")
+        );
+        assert_eq!(
+            Config::load().unwrap().language,
+            crate::language::Language::En
+        );
+        let mut cfg = u.cfg.clone();
+        cfg.language = crate::language::Language::Ru;
+        u.apply(cfg);
+        assert_eq!(u.heading.text(), "Потоки");
         u.clear()
     });
 }
@@ -1073,7 +1134,7 @@ fn keyboard_hover() {
         .iter()
         .find_map(|w| {
             w.downcast_ref::<adw::Window>()
-                .filter(|w| w.title().as_deref() == Some("Настройки"))
+                .filter(|w| w.title().as_deref() == Some(tr("Настройки", "Settings")))
         })
         .unwrap();
     let root = dialog.content().unwrap();

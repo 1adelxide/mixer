@@ -1,3 +1,4 @@
+use crate::language::tr;
 use std::{
     cell::RefCell,
     ffi::{c_char, c_void, CStr, CString},
@@ -100,7 +101,10 @@ unsafe extern "C" fn defaults(a: *const c_char, b: *const c_char) {
 }
 #[no_mangle]
 unsafe extern "C" fn failure(p: *const c_char) {
-    let msg = string(p);
+    let mut msg = string(p);
+    if msg == "pipewire-disconnected" {
+        msg = tr("Нет связи с PipeWire", "Cannot connect to PipeWire").into();
+    }
     eprintln!("{msg}");
     gtk::glib::idle_add_local_once(move || crate::ui::error(&msg));
 }

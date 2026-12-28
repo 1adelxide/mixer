@@ -36,9 +36,14 @@ Esc в основном окне завершает приложение, в н�
 
 ## Настройки
 
+**Язык / Language** — открой `[+]`, выбери English или Русский и нажми «Сохранить» (Save). Перезапуск не нужен.
+
+To switch to English, open `[+]`, select **English** under **Язык / Language**, then click **Сохранить** (Save).
+
 Кнопка `[+]` открывает параметры, `< >` переключает расположение каналов. При сохранении создаётся `~/.config/graphite-mixer/config.toml` или файл под XDG_CONFIG_HOME. Пример со значениями по умолчанию
 
 ```toml
+language = "ru"
 accent = "#a6a6a6"
 background = "#0d0d0e"
 opacity = 1.0
