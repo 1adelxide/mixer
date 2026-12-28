@@ -21,7 +21,7 @@ local show=bindings["ALT + equal"]
 local main={class="io.github.graphite.Mixer",title="mixer",mapped=true}
 windows[1]={class="other",title="mixer",mapped=true}
 show()
-assert(sent[1]=="graphite-mixer")
+assert(sent[1]=="mixer")
 timers[1].tick()
 assert(#sent==1)
 windows[2]=main
@@ -30,11 +30,11 @@ assert(sent[2]==main and not timers[1].enabled)
 show()
 assert(sent[3]==main)
 bindings["CTRL + M"]()
-assert(sent[4]=="graphite-mixer --toggle" and #timers==1)
+assert(sent[4]=="mixer --toggle" and #timers==1)
 windows[2]=nil
 bindings["CTRL + M"]()
-assert(sent[5]=="graphite-mixer --toggle")
+assert(sent[5]=="mixer --toggle")
 for _=1,40 do timers[2].tick() end
 assert(not timers[2].enabled and #sent==5)
-assert(bindings["ALT + U"]=="graphite-mixer --up")
+assert(bindings["ALT + U"]=="mixer --up")
 print("show, delayed map, toggle, timeout, non-window actions OK")

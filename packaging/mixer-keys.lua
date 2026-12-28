@@ -49,7 +49,7 @@ do
                 end
                 if valid and key then
                     local keys = combo:gsub("%+", " + ")
-                    local cmd = hl.dsp.exec_cmd("graphite-mixer" .. commands[action])
+                    local cmd = hl.dsp.exec_cmd("mixer" .. commands[action])
                     local handler = cmd
                     if action == "show" or action == "toggle" then
                         handler = function() launch(action, cmd) end
