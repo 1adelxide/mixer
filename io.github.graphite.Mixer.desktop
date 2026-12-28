@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=mixer
+GenericName=Volume Mixer
+GenericName[ru]=Микшер громкости
+Exec=graphite-mixer
+Icon=io.github.graphite.Mixer
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;
+Keywords=PipeWire;Volume;Sound;Microphone;
+Keywords[ru]=Громкость;Звук;Микрофон;
+StartupNotify=true

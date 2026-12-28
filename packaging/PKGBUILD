@@ -1,0 +1,27 @@
+pkgname=graphite-mixer
+pkgver=0.1.0
+pkgrel=12
+pkgdesc='Compact GTK4 volume mixer for PipeWire'
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=('fontconfig' 'gtk4>=4.12' 'libadwaita' 'libpulse' 'pipewire-pulse' 'wireplumber' 'glib2' 'glibc' 'gcc-libs')
+makedepends=('cargo' 'pkgconf')
+options=('!debug' '!lto')
+
+build() {
+  cd "$startdir/.."
+  cargo build --release --locked
+}
+check() {
+  cd "$startdir/.."
+  cargo test --release --locked
+}
+package() {
+  cd "$startdir/.."
+  install -Dm755 "${CARGO_TARGET_DIR:-target}/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+  install -Dm644 io.github.graphite.Mixer.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 io.github.graphite.Mixer.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 fonts/*-OFL.txt -t "$pkgdir/usr/share/licenses/$pkgname/"
+  install -Dm644 packaging/mixer-keys.lua "$pkgdir/usr/share/$pkgname/mixer-keys.lua"
+}
